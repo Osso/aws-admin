@@ -9,7 +9,7 @@ const DEFAULT_POLICY_NAME: &str = "AllowReadDatabaseBackupsForUploadVerification
 
 #[derive(Debug, Parser)]
 #[command(name = "aws-admin")]
-#[command(about = "Small AWS admin helpers using ~/.config/aws-admin/credentials.env")]
+#[command(about = "AWS admin helpers using credentials stored in secrets-broker")]
 struct Cli {
     #[command(subcommand)]
     command: Command,

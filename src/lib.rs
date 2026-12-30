@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, bail};
+use secrets_broker_client::cli::CliSecret;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,13 +13,12 @@ pub struct CredentialsConfig {
 
 impl CredentialsConfig {
     pub fn load() -> Result<Self> {
-        Self::load_from_path(&default_credentials_path()?)
+        let content = CliSecret::new("aws-admin").read()?;
+        Self::parse(&content)
     }
 
-    pub fn load_from_path(path: &Path) -> Result<Self> {
-        let content = std::fs::read_to_string(path)
-            .with_context(|| format!("failed to read {}", path.display()))?;
-        let values = parse_env_file(&content)?;
+    pub fn parse(content: &str) -> Result<Self> {
+        let values = parse_env_file(content)?;
 
         Ok(Self {
             access_key_id: required_value(&values, "AWS_ACCESS_KEY_ID")?,
@@ -37,11 +36,6 @@ impl CredentialsConfig {
             .env("AWS_SECRET_ACCESS_KEY", &self.secret_access_key)
             .env("AWS_DEFAULT_REGION", &self.default_region);
     }
-}
-
-pub fn default_credentials_path() -> Result<PathBuf> {
-    let config_dir = dirs::config_dir().context("could not find config directory")?;
-    Ok(config_dir.join("aws-admin").join("credentials.env"))
 }
 
 pub fn s3_get_object_policy(bucket: &str) -> Value {
@@ -98,7 +92,7 @@ fn parse_env_file(content: &str) -> Result<HashMap<String, String>> {
         }
         let Some((key, value)) = line.split_once('=') else {
             bail!(
-                "invalid credentials.env line {}: missing '='",
+                "invalid aws-admin secret at line {}: missing '='",
                 line_number + 1
             );
         };
@@ -109,10 +103,10 @@ fn parse_env_file(content: &str) -> Result<HashMap<String, String>> {
 
 fn required_value(values: &HashMap<String, String>, key: &str) -> Result<String> {
     let Some(value) = values.get(key) else {
-        bail!("missing required {key} in credentials.env");
+        bail!("missing required {key} in the aws-admin secret");
     };
     if value.is_empty() {
-        bail!("{key} in credentials.env is empty");
+        bail!("{key} in the aws-admin secret is empty");
     }
     Ok(value.clone())
 }
