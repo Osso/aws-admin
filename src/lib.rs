@@ -4,6 +4,8 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::process::Command;
 
+pub mod keys;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CredentialsConfig {
     pub access_key_id: String,

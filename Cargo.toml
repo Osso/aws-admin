@@ -10,4 +10,5 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage_nightly)'] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 secrets-broker-client = { path = "../../system/secrets-broker-client" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"

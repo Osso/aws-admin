@@ -1,4 +1,5 @@
 use anyhow::Result;
+use aws_admin::keys::{self, KeyCommand};
 use aws_admin::{
     CredentialsConfig, head_object, print_caller_identity, put_s3_get_object_policy,
     s3_get_object_policy,
@@ -23,6 +24,11 @@ enum Command {
     Iam {
         #[command(subcommand)]
         command: IamCommand,
+    },
+    /// List, create, deactivate or delete IAM access keys.
+    Keys {
+        #[command(subcommand)]
+        command: KeyCommand,
     },
     /// S3 helper commands.
     S3 {
@@ -68,6 +74,7 @@ fn dispatch_command(credentials: &CredentialsConfig, command: Command) -> Result
     match command {
         Command::Whoami => print_whoami(credentials),
         Command::Iam { command } => dispatch_iam_command(credentials, command),
+        Command::Keys { command } => keys::run(credentials, command),
         Command::S3 { command } => dispatch_s3_command(credentials, command),
     }
 }
