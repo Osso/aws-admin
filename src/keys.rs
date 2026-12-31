@@ -136,3 +136,38 @@ fn save_created_key(response: &str, file: &mut std::fs::File) -> Result<String> 
     })?;
     Ok(key.access_key_id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_file(label: &str) -> (PathBuf, std::fs::File) {
+        let path = std::env::temp_dir().join(format!("aws-key-{label}-{}", std::process::id()));
+        let file = std::fs::File::create(&path).unwrap();
+        (path, file)
+    }
+
+    #[test]
+    fn saves_the_key_in_the_format_that_credentials_accept() {
+        let (path, mut file) = test_file("saved");
+        let response = r#"{"AccessKey":{"UserName":"u","AccessKeyId":"AKIATEST","Status":"Active","SecretAccessKey":"a/b+c"}}"#;
+        let id = save_created_key(response, &mut file).unwrap();
+        let saved = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+
+        let config = CredentialsConfig::parse(&saved).unwrap();
+        assert_eq!(id, "AKIATEST");
+        assert_eq!(config.access_key_id, "AKIATEST");
+        assert_eq!(config.secret_access_key, "a/b+c");
+    }
+
+    #[test]
+    fn invalid_response_is_not_shown() {
+        let (path, mut file) = test_file("invalid");
+        let error =
+            save_created_key(r#"{"SecretAccessKey":"hidden-value"}"#, &mut file).unwrap_err();
+        std::fs::remove_file(path).unwrap();
+
+        assert!(!format!("{error:#}").contains("hidden-value"));
+    }
+}
